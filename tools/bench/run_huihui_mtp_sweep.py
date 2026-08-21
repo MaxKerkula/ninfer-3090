@@ -46,6 +46,14 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def resolve_paths(args: argparse.Namespace) -> argparse.Namespace:
+    """Make child-process paths independent of ninfer-serve's working directory."""
+    args.serve = args.serve.resolve()
+    args.artifact = args.artifact.resolve()
+    args.output = args.output.resolve()
+    return args
+
+
 def wait_ready(process: subprocess.Popen[bytes], port: int) -> None:
     deadline = time.monotonic() + 180
     while time.monotonic() < deadline:
@@ -157,7 +165,7 @@ def run_mode(args: argparse.Namespace, depth: int) -> dict:
 
 
 def main() -> None:
-    args = parse_args()
+    args = resolve_paths(parse_args())
     if not args.serve.is_file() or not args.artifact.is_file():
         raise FileNotFoundError("serve binary or exact Huihui artifact is missing")
     depths = tuple(int(value) for value in args.draft_depths.split(","))

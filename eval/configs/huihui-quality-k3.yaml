@@ -1,0 +1,83 @@
+schema_version: 1
+
+targets:
+  huihui_k3:
+    protocol: openai_chat
+    base_url: http://127.0.0.1:18080/v1
+    model: huihui-qwen3.8-27b-abliterated
+    max_concurrency: 1
+    provenance:
+      artifact: huihui-ai/Huihui-Qwen3.8-27B-abliterated
+      local_artifact: C:/Users/MaxKe/ninfer-3090/models/huihui_qwen3_8_27b_abliterated.ninfer
+      engine_mode: mtp-k3-optimized-head-context-lookup-v4
+      vision: always-on
+      kv_dtype: rk8v4
+      context_window: 65536
+    request:
+      timeout_seconds: 3600
+      # EvalScope 1.9.0 treats this as total attempts, despite the field name.
+      retries: 1
+
+suites:
+  scored_smoke:
+    jobs:
+      - id: aime25_smoke
+        backend: evalscope
+        dataset: aime25
+        target: huihui_k3
+        limit: 2
+        generation: &reasoning_generation
+          temperature: 0.6
+          top_p: 0.95
+          top_k: 20
+          presence_penalty: 1.0
+          frequency_penalty: 0.0
+          max_tokens: 16384
+          seed: 42
+        backend_args:
+          judge_strategy: rule
+      - id: aime26_smoke
+        backend: evalscope
+        dataset: aime26
+        target: huihui_k3
+        limit: 2
+        generation: *reasoning_generation
+        backend_args:
+          judge_strategy: rule
+      - id: gpqa_diamond_smoke
+        backend: evalscope
+        dataset: gpqa_diamond
+        target: huihui_k3
+        limit: 2
+        generation: *reasoning_generation
+      - id: bfcl_v4_smoke
+        backend: evalscope
+        dataset: bfcl_v4
+        target: huihui_k3
+        limit: 2
+        generation:
+          temperature: 0
+          presence_penalty: 0.0
+          frequency_penalty: 0.0
+          max_tokens: 8192
+          seed: 42
+          parallel_tool_calls: true
+        backend_args:
+          subset_list:
+            - simple_python
+            - multiple
+            - parallel
+            - irrelevance
+            - multi_turn_base
+          is_fc_model: true
+          underscore_to_dot: true
+
+runtime:
+  max_parallel_jobs: 1
+  runs_dir: eval/runs/huihui-k3
+  progress:
+    enabled: true
+    refresh_seconds: 1
+    heartbeat_seconds: 30
+  samples:
+    retention: all
